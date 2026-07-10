@@ -1,0 +1,74 @@
+{
+  "listeningExercise": {
+    "id": "listening-001",
+    "skill": "listening",
+    "level": "A2",
+    "title": "Telefonische Nachricht",
+    "topic": "appointment",
+    "format": "phone-message | announcement | dialogue | note-completion",
+    "transcript": "German A2 transcript text.",
+    "keyPhrases": ["am Mittwoch", "um halb drei"],
+    "source": {
+      "legalStatus": "original | official-public-sample-reference",
+      "provider": "Goethe-Institut | telc | OSD | Original",
+      "url": "https://example.org/public-practice-page",
+      "licenseNote": "Do not copy copyrighted paper text; store only metadata unless license permits reuse."
+    },
+    "questions": [
+      {
+        "id": "q1",
+        "type": "multiple-choice | matching | note-completion | true-false",
+        "prompt": "What must the learner understand?",
+        "options": ["A", "B", "C"],
+        "answer": "B",
+        "explanationZh": "中文解释。",
+        "explanationEn": "English explanation."
+      }
+    ]
+  },
+  "readingExercise": {
+    "id": "reading-001",
+    "skill": "reading",
+    "level": "A2",
+    "title": "Kleinanzeige",
+    "topic": "housing",
+    "textType": "sign | email | ad | notice | schedule | form",
+    "text": "German A2 reading text.",
+    "markedVocabulary": ["warm", "Nebenkosten"],
+    "source": {
+      "legalStatus": "original | official-public-sample-reference",
+      "provider": "Original",
+      "url": "",
+      "licenseNote": "Original practice item modeled on public A2 task types."
+    },
+    "questions": []
+  },
+  "vocabularyCard": {
+    "id": "vocab-001",
+    "word": "der Termin",
+    "article": "der",
+    "meaningZh": "预约；日期",
+    "meaningEn": "appointment; date",
+    "example": "Ich habe morgen einen Termin beim Arzt.",
+    "pronunciation": "der Termin",
+    "tags": ["appointment", "health"],
+    "srs": { "box": 1, "dueOffsetDays": 0 }
+  },
+  "mockExam": {
+    "id": "mock-001",
+    "title": "A2 Mock Exam 1",
+    "durationMinutes": 35,
+    "sections": [
+      { "skill": "listening", "exerciseIds": ["listening-001"] },
+      { "skill": "reading", "exerciseIds": ["reading-001"] }
+    ],
+    "scoring": {
+      "passPercent": 60,
+      "feedbackBands": [
+        { "min": 85, "label": "Sehr bereit" },
+        { "min": 70, "label": "Gut vorbereitet" },
+        { "min": 60, "label": "A2 wahrscheinlich erreichbar" }
+      ]
+    }
+  }
+}
