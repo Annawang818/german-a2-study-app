@@ -89,6 +89,10 @@ export type ProgressState = {
   minutesToday: number;
   skillAttempts: Record<Skill, { correct: number; total: number }>;
   completedExerciseIds: string[];
-  vocabBoxes: Record<string, { box: number; due: string }>;
+  vocabBoxes: Record<string, { box: number; due: string; lastReviewed?: string; correct?: number; total?: number }>;
   collectedGameWords: string[];
+  lastView: string;
+  lastExerciseBySkill: Partial<Record<"listening" | "reading", string>>;
+  exerciseMemory: Record<string, { attempts: number; correct: number; lastAnswer: string; lastSeen: string }>;
+  studyLog: { at: string; skill: Skill; correct: boolean; itemId?: string }[];
 };

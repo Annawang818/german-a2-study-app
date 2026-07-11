@@ -15,6 +15,7 @@ import {
   Search,
   Sparkles,
   Trophy,
+  Undo2,
   Volume2,
 } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -48,12 +49,32 @@ const emptyProgress = (): ProgressState => ({
   completedExerciseIds: [],
   vocabBoxes: {},
   collectedGameWords: [],
+  lastView: "dashboard",
+  lastExerciseBySkill: {},
+  exerciseMemory: {},
+  studyLog: [],
 });
+
+function normalizeProgress(progress: Partial<ProgressState>): ProgressState {
+  const fallback = emptyProgress();
+  return {
+    ...fallback,
+    ...progress,
+    skillAttempts: { ...fallback.skillAttempts, ...progress.skillAttempts },
+    completedExerciseIds: progress.completedExerciseIds ?? [],
+    vocabBoxes: progress.vocabBoxes ?? {},
+    collectedGameWords: progress.collectedGameWords ?? [],
+    lastView: progress.lastView ?? "dashboard",
+    lastExerciseBySkill: progress.lastExerciseBySkill ?? {},
+    exerciseMemory: progress.exerciseMemory ?? {},
+    studyLog: progress.studyLog ?? [],
+  };
+}
 
 function loadProgress(): ProgressState {
   try {
     const saved = localStorage.getItem("a2-kompass-progress");
-    const parsed = saved ? (JSON.parse(saved) as ProgressState) : emptyProgress();
+    const parsed = saved ? normalizeProgress(JSON.parse(saved) as Partial<ProgressState>) : emptyProgress();
     if (parsed.startedOn !== todayKey()) {
       return { ...parsed, startedOn: todayKey(), streak: parsed.streak + 1, minutesToday: 0 };
     }
@@ -85,6 +106,11 @@ function App() {
   }, [progress]);
 
   useEffect(() => {
+    if (view === "dashboard" || progress.lastView === view) return;
+    setProgress((current) => ({ ...current, lastView: view }));
+  }, [progress.lastView, view]);
+
+  useEffect(() => {
     const timer = window.setInterval(() => {
       setProgress((current) => ({ ...current, minutesToday: current.minutesToday + 1 }));
     }, 60000);
@@ -92,8 +118,10 @@ function App() {
   }, []);
 
   const recordAttempt = (skill: Skill, correct: boolean, id?: string) => {
+    const at = new Date().toISOString();
     setProgress((current) => ({
       ...current,
+      lastView: skill === "listening" || skill === "reading" ? skill : current.lastView,
       skillAttempts: {
         ...current.skillAttempts,
         [skill]: {
@@ -101,6 +129,19 @@ function App() {
           total: current.skillAttempts[skill].total + 1,
         },
       },
+      lastExerciseBySkill: id && (skill === "listening" || skill === "reading") ? { ...current.lastExerciseBySkill, [skill]: id } : current.lastExerciseBySkill,
+      exerciseMemory: id
+        ? {
+            ...current.exerciseMemory,
+            [id]: {
+              attempts: (current.exerciseMemory[id]?.attempts ?? 0) + 1,
+              correct: (current.exerciseMemory[id]?.correct ?? 0) + (correct ? 1 : 0),
+              lastAnswer: correct ? "correct" : "needs review",
+              lastSeen: at,
+            },
+          }
+        : current.exerciseMemory,
+      studyLog: [...current.studyLog.slice(-59), { at, skill, correct, itemId: id }],
       completedExerciseIds: id && !current.completedExerciseIds.includes(id) ? [...current.completedExerciseIds, id] : current.completedExerciseIds,
     }));
   };
@@ -147,8 +188,8 @@ function App() {
         </header>
 
         {view === "dashboard" && <Dashboard progress={progress} readiness={Math.min(readiness, 100)} setView={setView} />}
-        {view === "listening" && <ExerciseTrainer mode="listening" exercises={listeningExercises} recordAttempt={recordAttempt} />}
-        {view === "reading" && <ExerciseTrainer mode="reading" exercises={readingExercises} recordAttempt={recordAttempt} />}
+        {view === "listening" && <ExerciseTrainer mode="listening" exercises={listeningExercises} progress={progress} setProgress={setProgress} recordAttempt={recordAttempt} />}
+        {view === "reading" && <ExerciseTrainer mode="reading" exercises={readingExercises} progress={progress} setProgress={setProgress} recordAttempt={recordAttempt} />}
         {view === "vocab" && <Vocabulary progress={progress} setProgress={setProgress} recordAttempt={recordAttempt} />}
         {view === "grammar" && <Grammar recordAttempt={recordAttempt} />}
         {view === "exam" && <ExamMode recordAttempt={recordAttempt} />}
@@ -179,8 +220,19 @@ function viewTitle(view: View) {
   }[view];
 }
 
+function asView(value: string): View {
+  return ["dashboard", "listening", "reading", "vocab", "grammar", "exam", "game"].includes(value) ? (value as View) : "dashboard";
+}
+
 function Dashboard({ progress, readiness, setView }: { progress: ProgressState; readiness: number; setView: (view: View) => void }) {
   const done = progress.completedExerciseIds.length;
+  const dueVocab = Object.values(progress.vocabBoxes).filter((item) => new Date(item.due).getTime() <= Date.now()).length;
+  const masteredVocab = Object.values(progress.vocabBoxes).filter((item) => item.box >= 4).length;
+  const lastLog = progress.studyLog.at(-1);
+  const weakItems = Object.entries(progress.exerciseMemory)
+    .filter(([, item]) => item.attempts > item.correct)
+    .slice(-3)
+    .reverse();
   return (
     <section className="dashboard-grid">
       <div className="panel focus-panel">
@@ -196,6 +248,7 @@ function Dashboard({ progress, readiness, setView }: { progress: ProgressState; 
           <small>readiness</small>
         </div>
         <div className="quick-row">
+          <button onClick={() => setView(asView(progress.lastView))}><Undo2 /> Continue</button>
           <button onClick={() => setView("listening")}><Headphones /> Start Hören</button>
           <button onClick={() => setView("reading")}><BookOpen /> Start Lesen</button>
         </div>
@@ -210,6 +263,32 @@ function Dashboard({ progress, readiness, setView }: { progress: ProgressState; 
         {(["listening", "reading", "vocabulary", "grammar"] as Skill[]).map((skill) => (
           <ProgressLine key={skill} label={skill} value={accuracy(progress.skillAttempts[skill])} detail={`${progress.skillAttempts[skill].total} tries`} />
         ))}
+      </div>
+
+      <div className="panel memory-panel">
+        <h2>学习记忆</h2>
+        <div className="memory-grid">
+          <div>
+            <span>上次学习</span>
+            <strong>{lastLog ? `${lastLog.skill} · ${new Date(lastLog.at).toLocaleDateString()}` : "还没有记录"}</strong>
+          </div>
+          <div>
+            <span>待复习单词</span>
+            <strong>{dueVocab}</strong>
+          </div>
+          <div>
+            <span>稳定掌握</span>
+            <strong>{masteredVocab}</strong>
+          </div>
+        </div>
+        <div className="memory-list">
+          {weakItems.length ? weakItems.map(([id, item]) => (
+            <button key={id} onClick={() => setView(id.startsWith("listening") ? "listening" : "reading")}>
+              <span>{id}</span>
+              <small>{item.correct}/{item.attempts} correct · tap to review</small>
+            </button>
+          )) : <p>做几题后，这里会自动出现需要复习的题目。</p>}
+        </div>
       </div>
 
       <div className="panel source-panel">
@@ -262,14 +341,20 @@ function ProgressLine({ label, value, detail }: { label: string; value: number; 
 function ExerciseTrainer({
   mode,
   exercises,
+  progress,
+  setProgress,
   recordAttempt,
 }: {
   mode: "listening" | "reading";
   exercises: ListeningExercise[] | ReadingExercise[];
+  progress: ProgressState;
+  setProgress: React.Dispatch<React.SetStateAction<ProgressState>>;
   recordAttempt: (skill: Skill, correct: boolean, id?: string) => void;
 }) {
   const [selectedTopic, setSelectedTopic] = useState<string>("all");
-  const [index, setIndex] = useState(0);
+  const rememberedId = progress.lastExerciseBySkill[mode];
+  const rememberedIndex = rememberedId ? Math.max(0, exercises.findIndex((exercise) => exercise.id === rememberedId)) : 0;
+  const [index, setIndex] = useState(rememberedIndex);
   const [answers, setAnswers] = useState<AnswerMap>({});
   const [speed, setSpeed] = useState(0.92);
   const [showTranscript, setShowTranscript] = useState(mode === "reading");
@@ -293,6 +378,16 @@ function ExerciseTrainer({
     recordAttempt(mode, option === question.answer, current.id);
   };
 
+  const chooseExercise = (itemIndex: number, id: string) => {
+    setIndex(itemIndex);
+    setShowTranscript(mode === "reading");
+    setProgress((currentProgress) => ({
+      ...currentProgress,
+      lastView: mode,
+      lastExerciseBySkill: { ...currentProgress.lastExerciseBySkill, [mode]: id },
+    }));
+  };
+
   return (
     <section className="trainer-layout">
       <div className="panel list-panel">
@@ -302,9 +397,9 @@ function ExerciseTrainer({
         </select></div>
         <div className="exercise-list">
           {filtered.map((exercise, itemIndex) => (
-            <button key={exercise.id} className={itemIndex === index ? "active" : ""} onClick={() => { setIndex(itemIndex); setShowTranscript(mode === "reading"); }}>
+            <button key={exercise.id} className={itemIndex === index ? "active" : ""} onClick={() => chooseExercise(itemIndex, exercise.id)}>
               <span>{exercise.title}</span>
-              <small>{topicLabels[exercise.topic]}</small>
+              <small>{topicLabels[exercise.topic]} {progress.exerciseMemory[exercise.id] ? `· ${progress.exerciseMemory[exercise.id].attempts}x` : ""}</small>
             </button>
           ))}
         </div>
@@ -403,19 +498,31 @@ function Vocabulary({
   const [tag, setTag] = useState<string>("all");
   const [cardIndex, setCardIndex] = useState(0);
   const [flipped, setFlipped] = useState(false);
-  const cards = vocabularyCards.filter((card) => tag === "all" || card.tags.includes(tag as VocabCard["tags"][number]));
+  const cards = vocabularyCards
+    .filter((card) => tag === "all" || card.tags.includes(tag as VocabCard["tags"][number]))
+    .sort((a, b) => {
+      const aDue = progress.vocabBoxes[a.id]?.due ? new Date(progress.vocabBoxes[a.id].due).getTime() : 0;
+      const bDue = progress.vocabBoxes[b.id]?.due ? new Date(progress.vocabBoxes[b.id].due).getTime() : 0;
+      return aDue - bDue;
+    });
   const card = cards[cardIndex % cards.length];
   const box = progress.vocabBoxes[card.id]?.box ?? 1;
+  const cardMemory = progress.vocabBoxes[card.id];
 
   const grade = (known: boolean) => {
+    const reviewedAt = new Date().toISOString();
     recordAttempt("vocabulary", known);
     setProgress((current) => ({
       ...current,
+      lastView: "vocab",
       vocabBoxes: {
         ...current.vocabBoxes,
         [card.id]: {
           box: Math.min(5, Math.max(1, box + (known ? 1 : -1))),
           due: new Date(Date.now() + (known ? box + 1 : 1) * 86400000).toISOString(),
+          lastReviewed: reviewedAt,
+          correct: (current.vocabBoxes[card.id]?.correct ?? 0) + (known ? 1 : 0),
+          total: (current.vocabBoxes[card.id]?.total ?? 0) + 1,
         },
       },
     }));
@@ -433,6 +540,10 @@ function Vocabulary({
         </select>
         <ProgressLine label="Current box" value={box * 20} detail={`SRS box ${box}/5`} />
         <p>Cards move up when you know them and down when they feel shaky.</p>
+        <div className="memory-grid mini">
+          <div><span>Seen</span><strong>{cardMemory?.total ?? 0}</strong></div>
+          <div><span>Known</span><strong>{cardMemory?.correct ?? 0}</strong></div>
+        </div>
       </div>
       <div className={`flashcard ${flipped ? "flipped" : ""}`} onClick={() => setFlipped((state) => !state)}>
         <div className="flash-inner">
@@ -652,6 +763,17 @@ function MouseCheeseGame({
             const isCheese = cheese.x === x && cheese.y === y;
             return <div key={cell} className={`cell ${isTrail ? "trail" : ""} ${isMouse ? "mouse" : ""} ${isCheese ? "cheese" : ""}`}>{isMouse ? "m" : isCheese ? "c" : ""}</div>;
           })}
+        </div>
+        <div className="touch-pad" aria-label="Touch direction controls">
+          <span />
+          <button onClick={() => setDirection({ x: 0, y: -1 })}>↑</button>
+          <span />
+          <button onClick={() => setDirection({ x: -1, y: 0 })}>←</button>
+          <button onClick={() => setRunning((state) => !state)}>{running ? "Ⅱ" : "▶"}</button>
+          <button onClick={() => setDirection({ x: 1, y: 0 })}>→</button>
+          <span />
+          <button onClick={() => setDirection({ x: 0, y: 1 })}>↓</button>
+          <span />
         </div>
       </div>
       <div className="panel collected-panel">
