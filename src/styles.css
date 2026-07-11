@@ -558,6 +558,23 @@ mark {
   margin-top: 18px;
 }
 
+.question-set {
+  display: grid;
+  gap: 14px;
+  margin-top: 18px;
+}
+
+.question-card {
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: rgba(255, 250, 242, 0.68);
+}
+
+.question-card .question-block {
+  margin-top: 0;
+}
+
 .question-type {
   color: var(--teal);
   font-size: 0.82rem;

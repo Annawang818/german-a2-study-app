@@ -20,7 +20,7 @@ export type LegalSource = {
 
 export type Question = {
   id: string;
-  type: "multiple-choice" | "matching" | "note-completion" | "true-false";
+  type: "multiple-choice" | "matching" | "note-completion" | "true-false" | "finding-information";
   prompt: string;
   options: string[];
   answer: string;

@@ -65,6 +65,58 @@ const listeningSeeds = [
   ["Paket beim Nachbarn", "phone-message", "Guten Tag, Ihr Paket liegt bei Ihrem Nachbarn Herrn Yilmaz im dritten Stock. Sie koennen es heute Abend ab siebzehn Uhr abholen.", "Das Paket ist bei Herrn Yilmaz.", "bei Herrn Yilmaz", "bei der Post", "im Keller", "daily life"],
 ] as const;
 
+const listeningDetails: Record<Topic, string> = {
+  appointment:
+    "Wenn Sie den Termin nicht wahrnehmen koennen, rufen Sie bitte bis heute Abend an. Die Telefonnummer finden Sie auf Ihrer Terminbestaetigung. Planen Sie ein paar Minuten Wartezeit ein.",
+  shopping:
+    "Das Angebot gilt nur, solange der Vorrat reicht. Sie finden die Ware direkt am Eingang neben den Getraenken. Kunden mit Fragen koennen sich an die Information wenden.",
+  transport:
+    "Weitere Informationen bekommen Sie an der Anzeige in der Halle. Fahrkarten behalten ihre Gueltigkeit. Bitte achten Sie auch auf die Durchsagen am Bahnsteig.",
+  weather:
+    "Am Vormittag ist das Wetter noch ruhig, aber spaeter kann es schnell anders werden. Fuer Kinder und aeltere Menschen ist warme Kleidung wichtig. Am Montag wird es wieder milder.",
+  school:
+    "Die Lehrerin schreibt die Aenderung auch in die Kursgruppe. Wer zu spaet kommt, kann die Aufgabe nach der Pause bekommen. Der Unterricht endet wie immer um halb neun.",
+  work:
+    "Die Nachricht ist wichtig fuer den Vormittag. Bitte antworten Sie kurz, wenn Sie die Information gehoert haben. In der Pause koennen die Details noch einmal besprochen werden.",
+  housing:
+    "Zur Besichtigung kommen mehrere Personen. Bitte bringen Sie eine kurze Selbstauskunft mit. Nach dem Termin koennen Interessierte noch Fragen zur Miete und zu den Nebenkosten stellen.",
+  health:
+    "Wenn Sie starke Beschwerden haben, warten Sie bitte nicht zu lange. Fuer einfache Fragen koennen Sie auch eine E-Mail schreiben. Die Praxis oder Apotheke ist morgen wieder normal geoeffnet.",
+  travel:
+    "Bitte seien Sie rechtzeitig am Treffpunkt. Wer Gepaeck hat, stellt es zuerst in den Bus oder an die Rezeption. Die Gruppe bekommt am Anfang noch einen kurzen Plan fuer den Tag.",
+  "daily life":
+    "Die Information ist vor allem fuer Nachbarn und Freunde wichtig. Bitte sagen Sie kurz Bescheid, wenn etwas nicht passt. So koennen alle besser planen.",
+};
+
+function expandListeningTranscript(base: string, topic: Topic) {
+  return `${base} ${listeningDetails[topic]}`;
+}
+
+function extraListeningQuestions(index: number, topic: Topic, correct: string): ListeningExercise["questions"] {
+  return [
+    {
+      id: `lq-${index + 1}-2`,
+      type: "true-false",
+      prompt: "True or false: The listener has to notice a practical detail, not only the general topic.",
+      options: ["True", "False"],
+      answer: "True",
+      explanationZh: "这道题考具体信息。录音不只是说主题，还给了时间、地点、材料或下一步行动。",
+      explanationEn: "This checks detail listening. The audio includes a concrete time, place, object, or next action.",
+      diagnosis: "detail listening",
+    },
+    {
+      id: `lq-${index + 1}-3`,
+      type: index % 2 === 0 ? "matching" : "note-completion",
+      prompt: "Which topic best matches the message?",
+      options: [topicLabels[topic], "Free time only", "A family story"],
+      answer: topicLabels[topic],
+      explanationZh: `整体场景属于 ${topicLabels[topic]}。注意关键词和说话人的目的，不要只听单个词。`,
+      explanationEn: `The whole situation belongs to ${topicLabels[topic]}. Listen for the speaker's purpose, not just one isolated word.`,
+      diagnosis: "main idea",
+    },
+  ];
+}
+
 export const listeningExercises: ListeningExercise[] = listeningSeeds.map((item, index) => ({
   id: `listening-${String(index + 1).padStart(3, "0")}`,
   skill: "listening",
@@ -72,9 +124,9 @@ export const listeningExercises: ListeningExercise[] = listeningSeeds.map((item,
   title: item[0],
   topic: item[7] as Topic,
   format: item[1] as ListeningExercise["format"],
-  transcript: item[2],
+  transcript: expandListeningTranscript(item[2], item[7] as Topic),
   keyPhrases: [item[4], item[5]],
-  vocabulary: item[2].split(" ").filter((word) => word.length > 6).slice(0, 5),
+  vocabulary: expandListeningTranscript(item[2], item[7] as Topic).split(" ").filter((word) => word.length > 6).slice(0, 7),
   source,
   questions: [
     {
@@ -87,6 +139,7 @@ export const listeningExercises: ListeningExercise[] = listeningSeeds.map((item,
       explanationEn: `The key phrase is "${item[4]}". The audio gives this information directly or through a simple everyday context.`,
       diagnosis: index % 3 === 0 ? "detail listening" : index % 3 === 1 ? "vocabulary" : "main idea",
     },
+    ...extraListeningQuestions(index, item[7] as Topic, item[4]),
   ],
 }));
 
@@ -113,6 +166,58 @@ const readingSeeds = [
   ["Restaurant Mittag", "ad", "Mittagsmenue von 11:30 bis 14:30 Uhr: Suppe, Hauptgericht und Wasser fuer 9,90 Euro. Vegetarische Option jeden Tag.", "Es gibt jeden Tag eine vegetarische Option.", "jeden Tag", "nur freitags", "nie", "daily life"],
 ] as const;
 
+const readingDetails: Record<Topic, string> = {
+  appointment:
+    "Bitte bringen Sie alle Unterlagen mit und kommen Sie nicht frueher als zehn Minuten vor dem Termin. Wer den Termin nicht schafft, kann online einen neuen Termin buchen.",
+  shopping:
+    "Das Angebot gilt nicht zusammen mit anderen Rabatten. An der Kasse zeigen Sie bitte die Kundenkarte. Umtausch ist mit Kassenbon innerhalb von sieben Tagen moeglich.",
+  transport:
+    "Fahrgaeste sollen vor der Fahrt die aktuelle Anzeige pruefen. Bei Fragen hilft das Personal am Schalter. Kinderwagen und Fahrraeder brauchen im Bus genug Platz.",
+  weather:
+    "Die Vorhersage gilt fuer die Stadt und die Umgebung. Wer am Abend unterwegs ist, sollte eine leichte Jacke mitnehmen. Am naechsten Morgen kann es noch kuehl sein.",
+  school:
+    "Die Information gilt fuer alle Lernenden im Kurs. Bitte lesen Sie die Nachricht genau und notieren Sie die Uhrzeit. Bei Fragen schreiben Sie der Kursleitung eine kurze E-Mail.",
+  work:
+    "Interessierte Personen sollen kurz schreiben, wann sie arbeiten koennen. Ein Lebenslauf ist hilfreich, aber am Anfang reicht eine kurze Nachricht mit Telefonnummer.",
+  housing:
+    "Die Wohnung ist besonders fuer eine Person oder ein Paar geeignet. Einkaufsmöglichkeiten und eine Haltestelle sind in der Naehe. Die Kaution betraegt zwei Monatsmieten.",
+  health:
+    "Bei starken Schmerzen oder hohem Fieber sollen Patienten nicht warten. Die Informationen ersetzen keinen Arztbesuch. Fuer Wiederholungsrezepte reicht oft eine kurze Nachricht.",
+  travel:
+    "Der Preis gilt pro Person im Doppelzimmer. Vor der Buchung sollte man pruefen, ob die Zugfahrt enthalten ist. Eine kostenlose Stornierung ist nur bis eine Woche vorher moeglich.",
+  "daily life":
+    "Die Nachricht ist kurz, aber sie enthaelt mehrere praktische Informationen. Wichtig sind vor allem Zeit, Ort und was man mitbringen oder beachten muss.",
+};
+
+function expandReadingText(base: string, topic: Topic) {
+  return `${base} ${readingDetails[topic]}`;
+}
+
+function extraReadingQuestions(index: number, topic: Topic): ReadingExercise["questions"] {
+  return [
+    {
+      id: `rq-${index + 1}-2`,
+      type: "finding-information",
+      prompt: "What kind of information is especially important in this text?",
+      options: ["Time, place, or condition", "A long personal opinion", "A story about the past"],
+      answer: "Time, place, or condition",
+      explanationZh: "A2 阅读常考时间、地点、条件和要做的事情。这类短文本通常不是讲故事。",
+      explanationEn: "A2 reading often tests time, place, conditions, and required actions. These short texts are usually practical, not narrative.",
+      diagnosis: "main idea",
+    },
+    {
+      id: `rq-${index + 1}-3`,
+      type: index % 2 === 0 ? "matching" : "note-completion",
+      prompt: "Which topic label fits this text?",
+      options: [topicLabels[topic], "Sports result", "Private diary"],
+      answer: topicLabels[topic],
+      explanationZh: `这篇文本的功能和词汇都指向 ${topicLabels[topic]}。`,
+      explanationEn: `The function and vocabulary of the text point to ${topicLabels[topic]}.`,
+      diagnosis: "vocabulary",
+    },
+  ];
+}
+
 export const readingExercises: ReadingExercise[] = readingSeeds.map((item, index) => ({
   id: `reading-${String(index + 1).padStart(3, "0")}`,
   skill: "reading",
@@ -120,8 +225,8 @@ export const readingExercises: ReadingExercise[] = readingSeeds.map((item, index
   title: item[0],
   topic: item[7] as Topic,
   textType: item[1] as ReadingExercise["textType"],
-  text: item[2],
-  markedVocabulary: item[2].split(" ").filter((word) => word.length > 7).slice(0, 5),
+  text: expandReadingText(item[2], item[7] as Topic),
+  markedVocabulary: expandReadingText(item[2], item[7] as Topic).split(" ").filter((word) => word.length > 7).slice(0, 7),
   source,
   questions: [
     {
@@ -134,6 +239,7 @@ export const readingExercises: ReadingExercise[] = readingSeeds.map((item, index
       explanationEn: `The text points to "${item[4]}". The other options change a time, place, or condition from the notice.`,
       diagnosis: index % 4 === 0 ? "vocabulary" : index % 4 === 1 ? "main idea" : index % 4 === 2 ? "grammar" : "time management",
     },
+    ...extraReadingQuestions(index, item[7] as Topic),
   ],
 }));
 

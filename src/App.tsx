@@ -256,7 +256,7 @@ function Dashboard({ progress, readiness, setView }: { progress: ProgressState; 
 
       <Metric icon={<Flame />} label="Streak" value={`${progress.streak} days`} sub="local storage tracker" />
       <Metric icon={<Clock3 />} label="Time today" value={`${progress.minutesToday} min`} sub="auto-tracked while open" />
-      <Metric icon={<Check />} label="Items completed" value={`${done}`} sub={`${contentCounts.listening + contentCounts.reading} practice sets ready`} />
+      <Metric icon={<Check />} label="Items completed" value={`${done}`} sub={`${(contentCounts.listening + contentCounts.reading) * 3} question tasks ready`} />
 
       <div className="panel skill-panel">
         <h2>Accuracy by skill</h2>
@@ -266,18 +266,18 @@ function Dashboard({ progress, readiness, setView }: { progress: ProgressState; 
       </div>
 
       <div className="panel memory-panel">
-        <h2>学习记忆</h2>
+        <h2>Learning memory</h2>
         <div className="memory-grid">
           <div>
-            <span>上次学习</span>
-            <strong>{lastLog ? `${lastLog.skill} · ${new Date(lastLog.at).toLocaleDateString()}` : "还没有记录"}</strong>
+            <span>Last session</span>
+            <strong>{lastLog ? `${lastLog.skill} · ${new Date(lastLog.at).toLocaleDateString()}` : "No record yet"}</strong>
           </div>
           <div>
-            <span>待复习单词</span>
+            <span>Due words</span>
             <strong>{dueVocab}</strong>
           </div>
           <div>
-            <span>稳定掌握</span>
+            <span>Stable words</span>
             <strong>{masteredVocab}</strong>
           </div>
         </div>
@@ -287,7 +287,7 @@ function Dashboard({ progress, readiness, setView }: { progress: ProgressState; 
               <span>{id}</span>
               <small>{item.correct}/{item.attempts} correct · tap to review</small>
             </button>
-          )) : <p>做几题后，这里会自动出现需要复习的题目。</p>}
+          )) : <p>After a few answers, review items that need more attention will appear here.</p>}
         </div>
       </div>
 
@@ -364,18 +364,15 @@ function ExerciseTrainer({
     [exercises, selectedTopic],
   );
   const current = filtered[index % filtered.length];
-  const question = current.questions[0];
-  const answered = answers[question.id];
-  const correct = answered === question.answer;
 
   useEffect(() => {
     setIndex(0);
   }, [selectedTopic, mode]);
 
-  const submit = (option: string) => {
-    if (answered) return;
+  const submit = (question: Question, option: string) => {
+    if (answers[question.id]) return;
     setAnswers((currentAnswers) => ({ ...currentAnswers, [question.id]: option }));
-    recordAttempt(mode, option === question.answer, current.id);
+    recordAttempt(mode, option === question.answer, `${current.id}:${question.id}`);
   };
 
   const chooseExercise = (itemIndex: number, id: string) => {
@@ -435,15 +432,24 @@ function ExerciseTrainer({
           </div>
         )}
 
-        <QuestionBlock question={question} answered={answered} submit={submit} />
-
-        {answered && (
-          <div className={`feedback ${correct ? "correct" : "wrong"}`}>
-            <strong>{correct ? "Correct" : "Not quite"} · {question.answer}</strong>
-            <p>{question.explanationZh}</p>
-            <p>{question.explanationEn}</p>
-          </div>
-        )}
+        <div className="question-set">
+          {current.questions.map((question, questionIndex) => {
+            const answered = answers[question.id];
+            const correct = answered === question.answer;
+            return (
+              <div className="question-card" key={question.id}>
+                <QuestionBlock question={question} number={questionIndex + 1} answered={answered} submit={(option) => submit(question, option)} />
+                {answered && (
+                  <div className={`feedback ${correct ? "correct" : "wrong"}`}>
+                    <strong>{correct ? "Correct" : "Not quite"} · {question.answer}</strong>
+                    <p>{question.explanationZh}</p>
+                    <p>{question.explanationEn}</p>
+                  </div>
+                )}
+              </div>
+            );
+          })}
+        </div>
 
         <div className="vocab-strip">
           {(mode === "listening" ? (current as ListeningExercise).vocabulary : (current as ReadingExercise).markedVocabulary).map((word) => (
@@ -470,10 +476,10 @@ function highlightText(text: string, phrases: string[]) {
   return parts;
 }
 
-function QuestionBlock({ question, answered, submit }: { question: Question; answered?: string; submit: (option: string) => void }) {
+function QuestionBlock({ question, number, answered, submit }: { question: Question; number?: number; answered?: string; submit: (option: string) => void }) {
   return (
     <div className="question-block">
-      <p className="question-type">{question.type.replace("-", " ")}</p>
+      <p className="question-type">{number ? `Task ${number} · ` : ""}{question.type.replace("-", " ")}</p>
       <h3>{question.prompt}</h3>
       <div className="option-grid">
         {question.options.map((option) => (
