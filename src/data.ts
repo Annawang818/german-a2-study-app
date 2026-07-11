@@ -42,6 +42,19 @@ const topics: Topic[] = [
   "daily life",
 ];
 
+export const topicLabels: Record<Topic, string> = {
+  travel: "Travel",
+  appointment: "Appointment",
+  work: "Work",
+  health: "Health",
+  shopping: "Shopping",
+  housing: "Housing",
+  transport: "Transport",
+  school: "School",
+  "daily life": "Daily life",
+  weather: "Weather",
+};
+
 const listeningSeeds = [
   ["Arzttermin verschoben", "phone-message", "Guten Tag, hier ist die Praxis Dr. Klein. Ihr Termin am Dienstag um zehn Uhr muss leider auf Mittwoch um halb drei verschoben werden. Bitte bringen Sie Ihre Versicherungskarte mit.", "Der Termin ist jetzt am Mittwoch um halb drei.", "Mittwoch, halb drei", "Dienstag, zehn Uhr", "Freitag, acht Uhr", "appointment"],
   ["Angebot im Supermarkt", "announcement", "Liebe Kunden, heute bekommen Sie frische Erdbeeren im Angebot. Ein Kilo kostet nur zwei Euro neunzig. Die Kasse zwei ist jetzt geoeffnet.", "Die Erdbeeren sind heute billiger.", "Erdbeeren", "Kaese", "Brot", "shopping"],
@@ -603,19 +616,6 @@ export const mockExams: MockExam[] = [
     ],
   },
 ];
-
-export const topicLabels: Record<Topic, string> = {
-  travel: "Travel",
-  appointment: "Appointment",
-  work: "Work",
-  health: "Health",
-  shopping: "Shopping",
-  housing: "Housing",
-  transport: "Transport",
-  school: "School",
-  "daily life": "Daily life",
-  weather: "Weather",
-};
 
 export const contentCounts = {
   listening: listeningExercises.length,
